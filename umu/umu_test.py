@@ -1323,18 +1323,15 @@ class TestGameLauncher(unittest.TestCase):
         ):
             __main__.main()
 
-    def test_main_noroot(self):
-        """Test __main__.main to ensure an exit when run as a privileged user."""
+    def test_main_allows_root_execution(self):
+        """Ensure __main__.main runs even when executed as root."""
         with (
-            patch.object(
-                __main__,
-                "parse_args",
-                return_value=["foo", "foo"],
-            ),
-            self.assertRaises(SystemExit),
+            patch.object(__main__, "parse_args", return_value=["foo", "foo"]),
             patch.object(os, "geteuid", return_value=0),
+            patch.object(__main__, "umu_run", return_value=0) as mock_run,
         ):
-            __main__.main()
+            self.assertEqual(__main__.main(), 0)
+            mock_run.assert_called_once_with(["foo", "foo"])
 
     def test_restore_umu_cb_false(self):
         """Test _restore_umu when the callback evaluates to False."""
